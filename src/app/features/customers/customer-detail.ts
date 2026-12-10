@@ -1,10 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { Customer, PROJECT_STATUSES, Project } from '../../core/models';
 import { Supabase } from '../../core/supabase';
 import { normalizePhone } from '../../shared/messaging';
 import { UI } from '../../shared/ui';
+import { DeleteCustomerDialog } from './delete-customer-dialog';
 
 @Component({
   selector: 'app-customer-detail',
@@ -17,6 +19,11 @@ import { UI } from '../../shared/ui';
         >
         <div class="page-head">
           <h1>{{ c.name }}</h1>
+          @if (canDelete()) {
+            <button mat-stroked-button class="delete-customer" (click)="remove(c)">
+              <mat-icon>delete_outline</mat-icon> Delete customer
+            </button>
+          }
         </div>
         <div class="card">
           <h2>Details</h2>
@@ -76,10 +83,19 @@ import { UI } from '../../shared/ui';
       </div>
     }
   `,
+  styles: `
+    .delete-customer {
+      --mat-button-outlined-label-text-color: var(--danger-ink);
+    }
+  `,
 })
 export class CustomerDetail {
   private readonly sb = inject(Supabase);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly auth = inject(Auth);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  protected readonly canDelete = computed(() => this.auth.can('admin'));
   protected readonly canEdit = inject(Auth).can('admin', 'approver', 'sales', 'measurement');
   protected readonly statuses = PROJECT_STATUSES;
   protected readonly customer = signal<Customer | null>(null);
@@ -99,6 +115,24 @@ export class CustomerDetail {
           .order('created_at', { ascending: false }),
       )
       .then((p) => this.projects.set(p));
+  }
+
+  protected remove(c: Customer): void {
+    if (!this.canDelete()) return;
+    this.dialog
+      .open(DeleteCustomerDialog, {
+        data: { id: c.id, name: c.name, phone: c.phone },
+        width: '480px',
+        maxWidth: 'calc(100vw - 32px)',
+        autoFocus: '[data-cancel]',
+      })
+      .afterClosed()
+      .subscribe((deleted) => {
+        if (deleted) {
+          this.sb.info('Customer deleted.');
+          void this.router.navigate(['/customers']);
+        }
+      });
   }
 
   protected async save(c: Customer): Promise<void> {
