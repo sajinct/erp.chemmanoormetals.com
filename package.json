@@ -1,6 +1,6 @@
 {
   "name": "chemmanoor-erp",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -10,6 +10,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:user-access": "node scripts/test-user-access.mjs",
+    "test:lead-access": "node scripts/test-lead-access.mjs",
     "test:quote-costing": "node scripts/test-quote-costing.mjs"
   },
   "private": true,

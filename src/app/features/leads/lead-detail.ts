@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Auth } from '../../core/auth';
@@ -16,6 +16,7 @@ import { Supabase } from '../../core/supabase';
 import { waLink } from '../../shared/messaging';
 import { UI } from '../../shared/ui';
 import { LeadFormDialog } from './lead-form-dialog';
+import { DeleteLeadDialog } from './delete-lead-dialog';
 
 @Component({
   selector: 'app-lead-detail',
@@ -35,6 +36,11 @@ import { LeadFormDialog } from './lead-form-dialog';
           <a mat-stroked-button href="tel:+{{ l.phone }}"><mat-icon>call</mat-icon> Call</a>
           @if (canEdit) {
             <button mat-stroked-button (click)="edit(l)"><mat-icon>edit</mat-icon> Edit</button>
+          }
+          @if (canDelete()) {
+            <button mat-stroked-button class="delete-lead" (click)="remove(l)" [disabled]="busy()">
+              <mat-icon>delete_outline</mat-icon> Delete lead
+            </button>
           }
         </div>
 
@@ -145,6 +151,9 @@ import { LeadFormDialog } from './lead-form-dialog';
     h1 .chip {
       vertical-align: middle;
     }
+    .delete-lead {
+      color: var(--danger-ink);
+    }
   `,
 })
 export class LeadDetail {
@@ -152,6 +161,8 @@ export class LeadDetail {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  private readonly auth = inject(Auth);
+  protected readonly canDelete = computed(() => this.auth.can('admin'));
   protected readonly canEdit = inject(Auth).can('admin', 'approver', 'sales', 'measurement');
 
   protected readonly statuses = LEAD_STATUSES;
@@ -201,6 +212,24 @@ export class LeadDetail {
       .open(LeadFormDialog, { data: l })
       .afterClosed()
       .subscribe((saved) => saved && this.load());
+  }
+
+  protected remove(l: Lead): void {
+    if (!this.canDelete() || this.busy()) return;
+    this.dialog
+      .open(DeleteLeadDialog, {
+        data: l,
+        width: '480px',
+        maxWidth: 'calc(100vw - 32px)',
+        autoFocus: '[data-cancel]',
+      })
+      .afterClosed()
+      .subscribe((deleted) => {
+        if (deleted) {
+          this.sb.info('Lead deleted.');
+          void this.router.navigate(['/leads']);
+        }
+      });
   }
 
   private log(type: string, text: string): PromiseLike<unknown> {
