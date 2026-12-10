@@ -28,6 +28,7 @@ jobs:
       - run: npm run test:user-access
       - run: npm run test:lead-access
       - run: npm run test:customer-access
+      - run: npm run test:project-access
       - run: npm run test:quote-costing
       - run: npm run build
       - run: npm run check:pwa

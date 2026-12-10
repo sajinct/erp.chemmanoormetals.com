@@ -27,6 +27,7 @@ import { newCosting, calculateCosting } from '../../shared/quote-costing';
 import { newProposal, proposalTerms } from '../../shared/proposal';
 import { UI } from '../../shared/ui';
 import { PaymentDialog, PaymentDialogData } from '../payments/payment-dialog';
+import { DeleteProjectDialog } from './delete-project-dialog';
 
 @Component({
   selector: 'app-project-detail',
@@ -47,6 +48,16 @@ import { PaymentDialog, PaymentDialogData } from '../payments/payment-dialog';
             <a mat-stroked-button [href]="p.map_url" target="_blank" rel="noopener">
               <mat-icon>map</mat-icon> Open map
             </a>
+          }
+          @if (canDelete()) {
+            <button
+              mat-stroked-button
+              class="delete-project"
+              (click)="remove(p)"
+              [disabled]="busy()"
+            >
+              <mat-icon>delete_outline</mat-icon> Delete project
+            </button>
           }
         </div>
 
@@ -297,6 +308,9 @@ import { PaymentDialog, PaymentDialogData } from '../payments/payment-dialog';
     h1 .chip {
       vertical-align: middle;
     }
+    .delete-project {
+      --mat-button-outlined-label-text-color: var(--danger-ink);
+    }
   `,
 })
 export class ProjectDetail {
@@ -309,6 +323,7 @@ export class ProjectDetail {
   protected readonly canEdit = this.auth.can('admin', 'approver', 'sales', 'measurement');
   protected readonly canQuote = this.auth.can('admin', 'approver', 'sales');
   protected readonly canPay = this.auth.can('admin', 'accounts');
+  protected readonly canDelete = computed(() => this.auth.can('admin'));
 
   protected readonly statuses = PROJECT_STATUSES;
   protected readonly segments = SEGMENTS;
@@ -413,6 +428,24 @@ export class ProjectDetail {
       p.customers?.phone ?? '',
       `Hello ${p.customers?.name ?? ''}, regarding your order ${p.ref_no}: `,
     );
+  }
+
+  protected remove(p: Project): void {
+    if (!this.canDelete() || this.busy()) return;
+    this.dialog
+      .open(DeleteProjectDialog, {
+        data: { id: p.id, ref_no: p.ref_no, customers: p.customers },
+        width: '480px',
+        maxWidth: 'calc(100vw - 32px)',
+        autoFocus: '[data-cancel]',
+      })
+      .afterClosed()
+      .subscribe((deleted) => {
+        if (deleted) {
+          this.sb.info('Draft project deleted.');
+          void this.router.navigate(['/projects']);
+        }
+      });
   }
 
   private async update(patch: Partial<Project>, done: string): Promise<void> {

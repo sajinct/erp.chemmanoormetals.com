@@ -67,9 +67,17 @@ before deploying v1.3.0. It adds the snapshot columns and transactional save RPC
 
 Run `npm run test:quote-costing` for database totals, transaction rollback and quotation access checks.
 
+Admins can delete a draft project from its details page. Submitted/final measurements,
+issued quotations, confirmed work and payments prevent deletion; cancel those projects
+to retain their history. Remove draft uploads through **Files** before deleting a project.
+Deletion removes draft measurements and quotations and keeps the customer and lead history.
+Apply `20261210000001_draft_project_deletion.sql` with `npx supabase db push --remote`
+before deploying v1.3.5. Its database trigger enforces these rules for direct API deletes too.
+
 ```bash
 npm test -- --watch=false     # unit tests: quote maths, message links, Excel validation, PDF
 npm run test:user-access     # disposable in-memory PostgreSQL tests; never uses the live database
+npm run test:project-access  # draft deletion, access control and project history protection
 npm run build
 npm run check:pwa             # verify the built PWA, release version, icons and cached asset hashes
 ```
