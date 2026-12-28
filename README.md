@@ -5,9 +5,9 @@ Angular front end; hosted Supabase (Postgres, Auth, Storage) back end. No local 
 
 ## Set up
 
-1. Create a project at supabase.com.
+1. This checkout targets ERP project `daqwfqeucgxntkskopau` in organization `npvxtkznctuofovcntin`.
 2. Apply the database schema, either way:
-   - CLI: `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push --remote`
+   - CLI: `npm run supabase:login`, `npm run supabase:link`, `npm run supabase -- db push --remote`
    - or apply all files in `supabase/migrations/` through the dashboard's SQL editor, in filename order.
 3. Put the project URL and anon (publishable) key in `src/environments/environment.ts`.
 4. `npm install`, then `npm start` and open http://localhost:4200.
@@ -16,6 +16,27 @@ The first person to use "Request access" on the sign-in page becomes the admin.
 Everyone after that is inactive until an admin activates them in **Users & roles** and picks a role.
 If the project has "Confirm email" switched on (Authentication > Sign In / Providers), new
 users must click the emailed link before they can sign in.
+
+## ERP Supabase CLI profile
+
+Use the project commands below instead of the global CLI login:
+
+```bash
+npm run supabase:login                    # sign in with the ERP account
+npm run supabase:link                     # link only the ERP project
+npm run supabase:verify                   # verify account, organization, project and app URL
+npm run supabase -- migration list --remote
+npm run supabase -- db push --remote --dry-run --skip-vault
+```
+
+`supabase/chemmanoor-erp.yaml` defines the `chemmanoor-erp` profile and public
+Supabase endpoints. Credentials use that profile's separate OS keyring entry.
+The wrapper sets `SUPABASE_HOME` only for its child process, to the ignored
+`supabase/.temp/cli-home/` directory. This also isolates the selected-profile
+file and any credential-file fallback from other projects. The global profile
+(such as `macyans`) is left unchanged. An inherited `SUPABASE_ACCESS_TOKEN` is
+ignored so another repository's token cannot override this profile. Do not commit `.temp` or copy credentials
+into the YAML file or the app's environment file.
 
 ## User management
 
@@ -31,8 +52,8 @@ Creating an account does not send an invitation email and does not replace the a
 Deploy the backend before using account creation:
 
 ```bash
-npx supabase db push --remote
-npx supabase functions deploy manage-users --use-api --yes
+npm run supabase -- db push --remote
+npm run supabase -- functions deploy manage-users --use-api --yes
 ```
 
 The Edge Function validates the caller's bearer token with Supabase Auth, then requires a current,
@@ -62,7 +83,7 @@ database access policies, even for existing sessions; staff can refresh to updat
 Quotation pricing uses cost build-up: the audited perforated-shutter workbook model or manual
 cost categories for other products. The customer proposal has editable commercial, technical and
 payment sections. See [quotation costing](docs/quotation-costing.md) for the formula audit,
-price reconciliation and workflow. Apply the quotation migration with `npx supabase db push --remote`
+price reconciliation and workflow. Apply the quotation migration with `npm run supabase -- db push --remote`
 before deploying v1.3.0. It adds the snapshot columns and transactional save RPC.
 
 Run `npm run test:quote-costing` for database totals, transaction rollback and quotation access checks.
@@ -71,7 +92,7 @@ Admins can delete a draft project from its details page. Submitted/final measure
 issued quotations, confirmed work and payments prevent deletion; cancel those projects
 to retain their history. Remove draft uploads through **Files** before deleting a project.
 Deletion removes draft measurements and quotations and keeps the customer and lead history.
-Apply `20261210000001_draft_project_deletion.sql` with `npx supabase db push --remote`
+Apply `20261210000001_draft_project_deletion.sql` with `npm run supabase -- db push --remote`
 before deploying v1.3.5. Its database trigger enforces these rules for direct API deletes too.
 
 ```bash
@@ -111,7 +132,7 @@ https://erp.chemmanoormetals.com (see `.github/workflows/deploy.yml`). The domai
 DNS record: `CNAME erp -> sajinct.github.io`.
 
 Database changes are separate: add a file to `supabase/migrations/` and run
-`npx supabase db push --remote`.
+`npm run supabase -- db push --remote`.
 
 ## Layout
 

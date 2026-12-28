@@ -1,0 +1,7 @@
+# Public endpoint configuration only. The CLI stores the named credential in
+# the operating system keyring; local fallback state is under .temp/cli-home.
+name: chemmanoor-erp
+api_url: https://api.supabase.com
+dashboard_url: https://supabase.com/dashboard
+project_host: supabase.co
+pooler_host: supabase.com
