@@ -15,8 +15,7 @@ export function csvRows(input: string): { line: number; cells: string[] }[] {
   let cells: string[] = [];
   let quoted = false;
   let field = '';
-  let line = 1;
-  let first = 1;
+  let row = 1;
   for (let i = 0; i < input.length; i++) {
     const c = input[i];
     if (c === '"') {
@@ -29,16 +28,14 @@ export function csvRows(input: string): { line: number; cells: string[] }[] {
       field = '';
       if (c === ',') continue;
       if (c === '\r' && input[i + 1] === '\n') i++;
-      rows.push({line:first, cells});
+      rows.push({line:row++, cells});
       cells = [];
-      first = ++line;
     } else {
-      if (c === '\n') line++;
       field += c;
     }
   }
   if (quoted) throw new Error('The sheet contains an unfinished quoted field.');
-  if (field || cells.length) rows.push({line:first, cells:[...cells,field.trim()]});
+  if (field || cells.length) rows.push({line:row, cells:[...cells,field.trim()]});
   return rows;
 }
 

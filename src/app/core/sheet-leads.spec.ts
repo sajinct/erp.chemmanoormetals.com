@@ -21,7 +21,7 @@ describe('Google Sheet lead mapping',()=>{
   it('handles quotes and multiline answers and flags bad phones by sheet row',()=>{
     const result=parseSheet([header,short.replace('8 m','"8 m\nby ""4"""'),short.replace('9000000000','91900000000000000')].join('\n'));
     expect(result.leads[0].notes).toContain('8 m\nby "4"');
-    expect(result.issues).toEqual([{line:4,reason:'Check phone number'}]);
+    expect(result.issues).toEqual([{line:3,reason:'Check phone number'}]);
     expect(csvRows('a,"b,c",d')[0].cells).toEqual(['a','b,c','d']);
   });
   it('rejects layout changes, truncated CSV and a Google sign-in page',async()=>{
