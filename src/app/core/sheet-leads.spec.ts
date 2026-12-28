@@ -4,7 +4,7 @@ import {vi} from 'vitest';
 
 const header='created_time,which_category_of_building_you_have?,number_of_shutters?,width_and_height_of_shutters,full name,phone,city,lead_status,id,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,form_id,form_name,is_organic,platform';
 const short='2026-05-19T18:34:40+05:30,commercial_,3+,8 m,Demo customer,p:9000000000,Kochi,CREATED';
-const full='l:12345678901234567,2026-08-18T09:31:34-05:00,ag:1,Ad,as:2,Ad set,c:3,Campaign,f:4,Form,false,ig,residential_,4,"8 ft, 9 ft",Demo customer,p:+919000000000,Kozhikode';
+const full='l:12345678901234567,2026-08-18T09:31:34-05:00,ag:1,Ad,as:2,Ad set,c:3,CREATED,Campaign,f:4,Form,false,ig,residential_,4,"8 ft, 9 ft",Demo customer,p:+919000000000,Kozhikode';
 
 describe('Google Sheet lead mapping',()=>{
   it('recognises both actual layouts under the same header and keeps the newest first',()=>{

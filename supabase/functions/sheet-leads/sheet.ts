@@ -57,12 +57,12 @@ export function parseSheet(csv: string) {
   for (const {line,cells:r} of rows) {
     if (!r.some(Boolean)) continue;
     const reject = (reason:string) => issues.push({line,reason});
-    const full = /^l:\d+$/i.test(r[0]) || (meta && !!r[16]);
-    if (full && (!/^l:\d+$/i.test(r[0]) || !/^p:/i.test(r[16] || '') && !/^\+?[\d ()-]+$/.test(r[16] || ''))) {
+    const full = /^l:\d+$/i.test(r[0]) || (meta && !!r[17]);
+    if (full && (!/^l:\d+$/i.test(r[0]) || !/^p:/i.test(r[17] || '') && !/^\+?[\d ()-]+$/.test(r[17] || ''))) {
       reject('Check Meta ID and phone columns'); continue;
     }
     const [date,category,quantity,dimensions,name,raw,location,status] = full
-      ? [r[1],...r.slice(12,19)] : r.slice(0,8);
+      ? [r[1],...r.slice(13,19),r[7]] : r.slice(0,8);
     if (!name || name.length > 250 || /not have enough permission|don't have enough permission/i.test(name)) {
       reject('Check customer name'); continue;
     }
@@ -83,8 +83,8 @@ export function parseSheet(csv: string) {
     const created_at=new Date(date).toISOString();
     const details = [
       ['Shutters',quantity],['Width and height',dimensions],
-      ['Sheet status',status],['Platform',full?r[11]:''],['Campaign',full?r[7]:''],
-      ['Ad',full?r[3]:''],['Form',full?r[9]:''],['Meta lead ID',full?r[0]:''],
+      ['Sheet status',status],['Platform',full?r[12]:''],['Campaign',full?r[8]:''],
+      ['Ad',full?r[3]:''],['Form',full?r[10]:''],['Meta lead ID',full?r[0]:''],
     ].filter(([,value])=>value && !/enough permission/i.test(value));
     leads.push({name, phone, location:location||null, segment, created_at,
       key:full?r[0].toLowerCase():`legacy:${created_at}:${phone}`,
