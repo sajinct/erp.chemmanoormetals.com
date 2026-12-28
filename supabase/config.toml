@@ -15,3 +15,7 @@ verify_jwt = false
 [functions.data-management]
 # JWT identity and current admin status are checked inside the function.
 verify_jwt = false
+
+[functions.sheet-leads]
+# Only a short-lived, single-use ticket from the private scheduler can start a fetch.
+verify_jwt = false

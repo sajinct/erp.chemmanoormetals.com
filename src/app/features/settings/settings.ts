@@ -34,6 +34,16 @@ import { UI } from '../../shared/ui';
         <a mat-stroked-button routerLink="/settings/data"><mat-icon>backup</mat-icon>Manage data</a>
       </div>
 
+      <div class="card row">
+        <div class="spacer">
+          <h2>Google Sheet leads sync</h2>
+          <span class="sub">Connect a Google Sheet for hourly automatic lead imports or manual sync.</span>
+        </div>
+        <a mat-stroked-button routerLink="/settings/sheet-leads"
+          ><mat-icon>sync</mat-icon>Manage sync</a
+        >
+      </div>
+
       @if (s(); as s) {
         <div class="card">
           <h2>Company (shown on quotations)</h2>

@@ -85,6 +85,12 @@ export const routes: Routes = [
           import('./features/settings/data-management-page').then((m) => m.DataManagementPage),
       },
       {
+        path: 'settings/sheet-leads',
+        canActivate: [roleGuard('admin')],
+        loadComponent: () =>
+          import('./features/settings/sheet-leads-page').then((m) => m.SheetLeadsPage),
+      },
+      {
         path: 'settings',
         canActivate: [roleGuard('admin')],
         loadComponent: () => import('./features/settings/settings').then((m) => m.SettingsPage),

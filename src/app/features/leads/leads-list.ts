@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { INTERESTS, LEAD_STATUSES, Lead, SEGMENTS, SOURCES, labelOf } from '../../core/models';
+import { SheetLeads } from '../../core/sheet-leads';
 import { Supabase } from '../../core/supabase';
 import { LEAD_COLUMNS, exportXlsx } from '../../shared/excel';
 import { today } from '../../shared/messaging';
@@ -31,6 +32,15 @@ import { LeadImportDialog } from './lead-import-dialog';
         >
           <mat-icon>download</mat-icon>{{ exporting() ? 'Exporting�' : 'Export' }}
         </button>
+        @if (isAdmin) {
+          <button
+            mat-stroked-button
+            (click)="syncSheet()"
+            [disabled]="loading() || syncing()"
+          >
+            <mat-icon>sync</mat-icon>{{ syncing() ? 'Syncing…' : 'Sync sheet' }}
+          </button>
+        }
         @if (canEdit) {
           <button mat-stroked-button (click)="import()"><mat-icon>upload</mat-icon> Import</button>
           <button mat-flat-button (click)="add()"><mat-icon>add</mat-icon> New lead</button>
@@ -168,10 +178,13 @@ import { LeadImportDialog } from './lead-import-dialog';
 })
 export class LeadsList {
   private readonly sb = inject(Supabase);
+  private readonly sheetLeads = inject(SheetLeads);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  protected readonly canEdit = inject(Auth).can('admin', 'approver', 'sales', 'measurement');
+  private readonly auth = inject(Auth);
+  protected readonly canEdit = this.auth.can('admin', 'approver', 'sales', 'measurement');
+  protected readonly isAdmin = this.auth.can('admin');
 
   protected readonly statuses = LEAD_STATUSES;
   protected readonly sources = SOURCES;
@@ -182,6 +195,7 @@ export class LeadsList {
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   protected readonly exporting = signal(false);
+  protected readonly syncing = signal(false);
   protected readonly search = signal('');
   protected readonly status = signal('');
   protected readonly source = signal('');
@@ -279,6 +293,31 @@ export class LeadsList {
       .open(LeadImportDialog, { maxWidth: '95vw' })
       .afterClosed()
       .subscribe((saved) => saved && this.load());
+  }
+
+  protected async syncSheet(): Promise<void> {
+    if (this.syncing()) return;
+    this.syncing.set(true);
+    try {
+      const state = await this.sheetLeads.syncAndWait();
+      if (state.last_error) {
+        this.sb.error(state.last_error);
+      } else if (state.running) {
+        this.sb.info('Google Sheet sync is still running. Refresh in a moment.');
+      } else if (state.result) {
+        const added = state.result.added;
+        this.sb.info(
+          added > 0
+            ? `Google Sheet synced: ${added} new lead${added === 1 ? '' : 's'} added`
+            : 'Google Sheet synced: no new leads',
+        );
+        if (added > 0 || state.result.activities > 0) await this.load();
+      }
+    } catch (e) {
+      this.sb.error(e instanceof Error ? e.message : 'Google Sheet sync could not start.');
+    } finally {
+      this.syncing.set(false);
+    }
   }
 
   protected async export(): Promise<void> {

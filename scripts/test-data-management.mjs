@@ -29,6 +29,14 @@ try {
   const directory = new URL('../supabase/migrations/', import.meta.url);
   for (const file of (await readdir(directory)).filter((f) => f.endsWith('.sql')).sort())
     await db.exec(await readFile(new URL(file, directory), 'utf8'));
+  // Exercise cron dispatch without a network connection or a live worksheet.
+  await db.exec(`
+    create schema net;
+    create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int)
+      returns bigint language sql as $$select 1::bigint$$;
+    insert into erp_sheets.connection(project_ref,sheet_id,gid,enabled)
+      values('abcdefghijklmnopqrst','abcdefghijklmnopqrst',0,true);
+  `);
   await db.query('insert into auth.users(id,email) values ($1,$2),($3,$4)', [
     admin,
     'admin@example.test',
@@ -337,6 +345,51 @@ try {
       'Even admins must use the guarded API for private backup files',
     );
   });
+  await as('authenticated',staff,async()=>{
+    await assert.rejects(()=>db.query("select sheet_leads_control('pause')"),/Only active admins/);
+    await assert.rejects(()=>db.query("select sheet_leads_configure('abcdefghijklmnopqrst','abcdefghijklmnopqrst',0)"),/Only active admins/);
+    await assert.rejects(()=>db.query("select sheet_leads_claim(gen_random_uuid())"),/permission denied/);
+    await assert.rejects(()=>db.query('select * from erp_sheets.connection'),/permission denied/);
+  });
+  const syncState=async(action)=>(await db.query('select sheet_leads_control($1) as state',[action])).rows[0].state;
+  await as('authenticated',admin,async()=>{
+    const configured=(await db.query("select sheet_leads_configure('abcdefghijklmnopqrst','abcdefghijklmnopqrst',2) as state")).rows[0].state;
+    assert.equal(configured.configured,true);
+    assert.equal(configured.gid,2);
+    assert.equal((await syncState('status')).enabled,false,'Clear and restore must pause imports');
+    // Manual sync works even when automatic hourly sync is paused.
+    assert.equal((await syncState('sync')).running,true);
+    assert.equal((await syncState('pause')).running,false);
+    assert.equal((await syncState('resume')).running,true);
+  });
+  const take=async()=>{
+    const ticket=(await one('select ticket from erp_sheets.connection')).ticket;
+    const job=(await db.query('select sheet_leads_claim($1) as job',[ticket])).rows[0].job;
+    assert.equal((await db.query('select sheet_leads_claim($1) as job',[ticket])).rows[0].job,null);
+    return job.run;
+  };
+  const enquiry={key:'l:001',name:'Demo enquiry',phone:'919000000008',location:'Demo city',segment:'commercial',notes:'Shutters: 4',created_at:'2026-01-01T12:00:00Z'};
+  const batch=[enquiry,{...enquiry,key:'l:002',created_at:'2026-01-05T12:00:00Z'},{...enquiry,key:'l:003',phone:'919000000009'}];
+  const saveSheet=async(run)=>(await db.query('select sheet_leads_finish($1,$2,$3,null) as result',[run,batch,[{line:8,reason:'Check phone number'}]])).rows[0].result;
+  const firstRun=await take();
+  const imported=await saveSheet(firstRun);
+  assert.equal(imported.added,2);
+  assert.equal(imported.duplicates,1);
+  assert.equal(imported.activities,1);
+  assert.equal(imported.invalid,1);
+  assert.equal(await saveSheet(firstRun),null);
+  await db.exec("update leads set status='contacted',notes='Staff edit' where phone='919000000008'; delete from leads where phone='919000000009';");
+  await db.exec('select erp_sheets.dispatch()');
+  const retry=await saveSheet(await take());
+  assert.equal(retry.added,0);
+  assert.equal(retry.existing,3);
+  assert.equal((await one("select count(*)::int n from leads where phone='919000000009'")).n,0);
+  assert.equal((await one("select notes from leads where phone='919000000008'")).notes,'Staff edit');
+  await db.exec('select erp_sheets.dispatch()');
+  const cancelled=await take();
+  await as('authenticated',admin,()=>syncState('pause'));
+  assert.equal(await saveSheet(cancelled),null);
+  console.log('Passed Google Sheet checks: admin controls, single-use tickets, repeat enquiries, staff edits, deleted leads and maintenance pause.');
   console.log(
     'Passed ERP data checks: admin/service isolation, confirmation, maintenance lock, required file-complete safety backup, clear, atomic restore and rollback, preserved accounts/counters, reenabled guards and private backup storage.',
   );
