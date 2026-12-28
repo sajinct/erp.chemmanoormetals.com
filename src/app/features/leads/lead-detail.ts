@@ -60,6 +60,9 @@ import { DeleteLeadDialog } from './delete-lead-dialog';
               }
             </div>
             <div>
+              <span class="sub">Created</span><br />{{ l.created_at | date: 'd MMM y, h:mm a' }}
+            </div>
+            <div>
               <span class="sub">Next follow-up</span><br />{{
                 (l.next_follow_up | date: 'd MMM y') || '—'
               }}

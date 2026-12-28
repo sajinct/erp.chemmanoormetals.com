@@ -116,6 +116,7 @@ import { LeadImportDialog } from './lead-import-dialog';
               <th>Interest</th>
               <th>Segment</th>
               <th>Source</th>
+              <th>Created</th>
               <th>Follow-up</th>
               <th>Status</th>
             </tr>
@@ -134,6 +135,7 @@ import { LeadImportDialog } from './lead-import-dialog';
                 <td>{{ l.interest | label: interests }}</td>
                 <td>{{ l.segment | label: segments }}</td>
                 <td>{{ l.source | label: sources }}</td>
+                <td>{{ l.created_at | date: 'd MMM y, h:mm a' }}</td>
                 <td [class.error-text]="overdue(l)">{{ l.next_follow_up | date: 'd MMM' }}</td>
                 <td>
                   <span class="chip {{ l.status }}">{{ l.status | label: statuses }}</span>
@@ -141,7 +143,7 @@ import { LeadImportDialog } from './lead-import-dialog';
               </tr>
             } @empty {
               <tr>
-                <td colspan="9" class="empty">
+                <td colspan="10" class="empty">
                   <mat-icon>{{
                     failed() ? 'cloud_off' : loading() ? 'hourglass_empty' : 'filter_alt'
                   }}</mat-icon>
