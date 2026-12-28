@@ -68,6 +68,50 @@ Public sign-up metadata cannot assign privileges. The API and database protect a
 the database also prevents removing the last active admin. Deactivation takes effect immediately in
 database access policies, even for existing sessions; staff can refresh to update their visible menus.
 
+## Data & backups
+
+Admins open **Settings → Data & backups** to create a backup, download its ZIP,
+import a previously downloaded ZIP, restore a backup or clear ERP data.
+
+Backups include all application business tables, catalogue, company settings and
+every object in `project-files`, including photos and quotation PDFs. Backup
+documents and file copies are stored in the private `erp-backups` Storage bucket;
+the database stores manifests and operation metadata only. ZIP archives include
+SHA-256 file checksums and are checked for missing, duplicate, oversized and
+unexpected entries on import. ZIP download/import supports up to 500 MB of files,
+50 MB per file, 10,000 files and a 25 MB JSON snapshot. Restore is for the same
+Supabase project and schema, with the original staff IDs still present.
+
+**Clear** removes leads, activities, customers, projects, measurements, quotes,
+payments, catalogue and project files, including approved work. Accounts, roles,
+company settings, numbering counters and backups remain. **Restore** replaces
+business records, catalogue, settings and files; it preserves accounts and roles
+and never decreases numbering counters. Auth users, passwords and sessions are
+not exported or restored. This is an application backup, not an Auth or full
+Supabase project disaster-recovery export.
+
+Clear and restore require the current admin password and the exact typed phrase.
+A complete safety backup is created first. Business writes and project-file
+changes are paused while the operation runs. Database replacement is one
+transaction; constraints reject invalid backups and roll back the entire change.
+Restore files are staged under unique paths before that transaction. Quotation
+short codes are kept and PDF links are refreshed. Old files are cleaned up only
+after commit. Interrupted work can be resumed on the same page by an active admin.
+Read-only backup locks expire after ten minutes without progress; an interrupted
+apply/cleanup remains locked until an admin resumes it. Backups are kept until
+removed separately through Supabase administration; clear never deletes them.
+
+Deploy the migration and authenticated Edge Function before releasing v1.4.0:
+
+```bash
+npm run supabase -- db push --remote --skip-vault
+npm run supabase -- functions deploy data-management --use-api --yes
+npm run test:data-management
+```
+
+No live records are needed for the automated checks. Database tests use PGlite;
+Storage/API interruption tests use in-memory fixtures.
+
 ## Roles
 
 | Role        | Can do                                                                       |

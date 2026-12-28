@@ -26,6 +26,14 @@ import { UI } from '../../shared/ui';
         >
       </div>
 
+      <div class="card row">
+        <div class="spacer">
+          <h2>Data & backups</h2>
+          <span class="sub">Back up records and files, restore a backup or clear ERP data.</span>
+        </div>
+        <a mat-stroked-button routerLink="/settings/data"><mat-icon>backup</mat-icon>Manage data</a>
+      </div>
+
       @if (s(); as s) {
         <div class="card">
           <h2>Company (shown on quotations)</h2>

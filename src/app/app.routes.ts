@@ -79,6 +79,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/users/users').then((m) => m.UsersPage),
       },
       {
+        path: 'settings/data',
+        canActivate: [roleGuard('admin')],
+        loadComponent: () =>
+          import('./features/settings/data-management-page').then((m) => m.DataManagementPage),
+      },
+      {
         path: 'settings',
         canActivate: [roleGuard('admin')],
         loadComponent: () => import('./features/settings/settings').then((m) => m.SettingsPage),

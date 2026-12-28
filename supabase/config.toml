@@ -11,3 +11,7 @@ site_url = "https://erp.chemmanoormetals.com"
 # Validate the bearer token using Auth getUser inside the function. This also
 # supports projects using asymmetric JWT signing keys.
 verify_jwt = false
+
+[functions.data-management]
+# JWT identity and current admin status are checked inside the function.
+verify_jwt = false
