@@ -7,6 +7,18 @@ const short='2026-05-19T18:34:40+05:30,commercial_,3+,8 m,Demo customer,p:900000
 const full='l:12345678901234567,2026-08-18T09:31:34-05:00,ag:1,Ad,as:2,Ad set,c:3,CREATED,Campaign,f:4,Form,false,ig,residential_,4,"8 ft, 9 ft",Demo customer,p:+919000000000,Kozhikode';
 
 describe('Google Sheet lead mapping',()=>{
+  it('maps the business form and uses WhatsApp only for an empty phone',()=>{
+    const columns='id,created_time,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,form_id,form_name,is_organic,platform,which_category_of_building_you_have?,when_do_you_plan_to_install/source_shutter__automation?,what_best_describes_your_business?,number_of_shutters?,width_and_height_of_shutters,whatsapp_number,full name,city,phone_number,lead_status';
+    const row='l:42,2026-08-18T09:31:34-05:00,ag:1,Ad,as:2,Set,c:3,Campaign,f:4,Form,false,ig,commercial_,Soon,Shop,2,8 ft,9000000001,Demo customer,Kochi,p:+919000000000,CREATED';
+    const result=parseSheet([columns,row,row.replace('l:42','l:43').replace('+919000000000',''),
+      row.replace('Demo customer','<test lead: dummy>')].join('\n'));
+    expect(result.issues).toEqual([{line:4,reason:'Meta test lead'}]);
+    expect(result.leads).toHaveLength(2);
+    expect(result.leads[0]).toMatchObject({key:'l:42',name:'Demo customer',phone:'919000000000',location:'Kochi'});
+    expect(result.leads[1].phone).toBe('919000000001');
+    for(const note of ['Campaign: Campaign','Form: Form','Platform: ig','Installation timeline: Soon','Business: Shop','Shutters: 2'])
+      expect(result.leads[0].notes).toContain(note);
+  });
   it('recognises both actual layouts under the same header and keeps the newest first',()=>{
     const result=parseSheet([header,short,'',full].join('\r\n'));
     expect(result.issues).toEqual([]);
