@@ -134,7 +134,11 @@ import { LeadImportDialog } from './lead-import-dialog';
                 <td>{{ l.location }}</td>
                 <td>{{ l.interest | label: interests }}</td>
                 <td>{{ l.segment | label: segments }}</td>
-                <td>{{ l.source | label: sources }}</td>
+                <td>{{ l.source | label: sources }}
+                  @if (l.source === 'other' && l.referred_by) {
+                    ({{ l.referred_by }})
+                  }
+                </td>
                 <td>{{ l.created_at | date: 'd MMM y, h:mm a' }}</td>
                 <td [class.error-text]="overdue(l)">{{ l.next_follow_up | date: 'd MMM' }}</td>
                 <td>
@@ -217,7 +221,7 @@ export class LeadsList {
             (this.followUp() === 'overdue'
               ? l.next_follow_up < today()
               : l.next_follow_up <= today()))) &&
-        (!q || `${l.name} ${l.phone} ${l.location ?? ''} ${l.ref_no}`.toLowerCase().includes(q)),
+        (!q || `${l.name} ${l.phone} ${l.location ?? ''} ${l.ref_no} ${l.referred_by ?? ''}`.toLowerCase().includes(q)),
     );
   });
   protected readonly pager = paginate(this.shown);

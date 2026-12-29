@@ -10,6 +10,18 @@ import {
 } from './excel';
 
 describe('excel import', () => {
+  it('recognises named sources and keeps the name for Others and legacy Other', () => {
+    const sources = ['Sruthi', 'Sfk', 'Kirthana', 'Athira', 'Vibitha', 'Company', 'Popup', 'Others', 'Other'];
+    const rows = sources.map((source, index) => ({
+      name: 'Demo', phone: '900000000' + index, source, referredby: index >= 7 ? 'Alex' : '',
+    }));
+    const checked = checkLeadRows(rows, []);
+    expect(checked.map(r => r.value.source)).toEqual([
+      'sruthi', 'sfk', 'kirthana', 'athira', 'vibitha', 'company', 'popup', 'other', 'other',
+    ]);
+    expect(checked[7].value.referred_by).toBe('Alex');
+  });
+
   it('writes and reads a real lead XLSX with the installed ExcelJS module', async () => {
     const bytes = await createXlsx(LEAD_COLUMNS, [
       {

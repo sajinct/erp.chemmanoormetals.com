@@ -24,7 +24,14 @@ export const SOURCES = opts({
   referral: 'Referral',
   website: 'Website',
   walk_in: 'Walk-in',
-  other: 'Other',
+  sruthi: 'Sruthi',
+  sfk: 'Sfk',
+  kirthana: 'Kirthana',
+  athira: 'Athira',
+  vibitha: 'Vibitha',
+  company: 'Company',
+  popup: 'Popup',
+  other: 'Others',
 });
 export const SEGMENTS = opts({
   residential: 'Residential',

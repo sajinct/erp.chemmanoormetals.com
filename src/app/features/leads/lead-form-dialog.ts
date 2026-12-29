@@ -30,15 +30,15 @@ import { UI } from '../../shared/ui';
       </mat-form-field>
       <mat-form-field>
         <mat-label>Source</mat-label>
-        <mat-select [(ngModel)]="form.source">
+        <mat-select [(ngModel)]="form.source" (selectionChange)="form.referred_by = ''">
           @for (o of sources; track o.value) {
             <mat-option [value]="o.value">{{ o.label }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
-      @if (form.source === 'referral') {
+      @if (form.source === 'referral' || form.source === 'other') {
         <mat-form-field>
-          <mat-label>Referred by</mat-label>
+          <mat-label>{{ form.source === 'other' ? 'Source name' : 'Referred by' }}</mat-label>
           <input matInput [(ngModel)]="form.referred_by" />
         </mat-form-field>
       }
@@ -130,7 +130,9 @@ export class LeadFormDialog {
       phone,
       email: this.form.email || null,
       location: this.form.location || null,
-      referred_by: this.form.source === 'referral' ? this.form.referred_by || null : null,
+      referred_by: ['referral', 'other'].includes(this.form.source)
+        ? this.form.referred_by.trim() || null
+        : null,
       next_follow_up: this.form.next_follow_up || null,
       notes: this.form.notes || null,
     };
