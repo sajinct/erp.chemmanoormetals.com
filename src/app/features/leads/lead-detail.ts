@@ -9,7 +9,7 @@ import {
   LeadActivity,
   Project,
   SEGMENTS,
-  SOURCES,
+  SOURCE_LABELS,
   labelOf,
 } from '../../core/models';
 import { Supabase } from '../../core/supabase';
@@ -169,7 +169,7 @@ export class LeadDetail {
   protected readonly canEdit = inject(Auth).can('admin', 'approver', 'sales', 'measurement');
 
   protected readonly statuses = LEAD_STATUSES;
-  protected readonly sources = SOURCES;
+  protected readonly sources = SOURCE_LABELS;
   protected readonly segments = SEGMENTS;
   protected readonly interests = INTERESTS;
 

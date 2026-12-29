@@ -10,6 +10,13 @@ import {
 } from './excel';
 
 describe('excel import', () => {
+  it('defaults blank and retired sources to Others', () => {
+    const rows = ['', 'Google Sheet', 'Social media', 'Website'].map((source, i) => ({
+      source, name: 'Demo', phone: '900000000' + i,
+    }));
+    expect(checkLeadRows(rows, []).every(row => row.value.source === 'other')).toBe(true);
+  });
+
   it('recognises named sources and keeps the name for Others and legacy Other', () => {
     const sources = ['Sruthi', 'Sfk', 'Kirthana', 'Athira', 'Vibitha', 'Company', 'Popup', 'Others', 'Other'];
     const rows = sources.map((source, index) => ({
@@ -28,7 +35,7 @@ describe('excel import', () => {
         name: 'Anu, K',
         phone: '919747070066',
         email: 'anu@example.test',
-        source: 'Social media',
+        source: 'Popup',
         segment: 'Commercial',
         interest: 'Gate automation',
         notes: 'Line 1\nകേരളം',
@@ -48,7 +55,7 @@ describe('excel import', () => {
     const checked = checkLeadRows(rows, []);
     expect(checked[0].errors).toEqual([]);
     expect(checked[0].value).toMatchObject({
-      source: 'social_media',
+      source: 'popup',
       segment: 'commercial',
       interest: 'gate',
     });
@@ -93,7 +100,7 @@ describe('excel import', () => {
   it('validates lead rows and flags duplicates', () => {
     const rows = tableToRows([
       ['Name', 'Mobile', 'Source', 'Segment', 'Interest', 'Referred By'],
-      ['Anu', '97470 70066', 'Social Media', 'Commercial', 'Gate automation', ''],
+      ['Anu', '97470 70066', 'Popup', 'Commercial', 'Gate automation', ''],
       ['', '9000000001', '', '', '', ''],
       ['Biju', '12345', '', '', '', ''],
       ['Anu again', '+91 9747070066', '', '', '', ''],
@@ -106,7 +113,7 @@ describe('excel import', () => {
     expect(checked[0].line).toBe(2);
     expect(checked[0].value).toMatchObject({
       phone: '919747070066',
-      source: 'social_media',
+      source: 'popup',
       segment: 'commercial',
       interest: 'gate',
     });

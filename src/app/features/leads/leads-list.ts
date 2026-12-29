@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Auth } from '../../core/auth';
-import { INTERESTS, LEAD_STATUSES, Lead, SEGMENTS, SOURCES, labelOf } from '../../core/models';
+import { INTERESTS, LEAD_STATUSES, Lead, SEGMENTS, SOURCES, SOURCE_LABELS, labelOf } from '../../core/models';
 import { SheetLeads } from '../../core/sheet-leads';
 import { Supabase } from '../../core/supabase';
 import { LEAD_COLUMNS, exportXlsx } from '../../shared/excel';
@@ -134,7 +134,7 @@ import { LeadImportDialog } from './lead-import-dialog';
                 <td>{{ l.location }}</td>
                 <td>{{ l.interest | label: interests }}</td>
                 <td>{{ l.segment | label: segments }}</td>
-                <td>{{ l.source | label: sources }}
+                <td>{{ l.source | label: sourceLabels }}
                   @if (l.source === 'other' && l.referred_by) {
                     ({{ l.referred_by }})
                   }
@@ -194,6 +194,7 @@ export class LeadsList {
 
   protected readonly statuses = LEAD_STATUSES;
   protected readonly sources = SOURCES;
+  protected readonly sourceLabels = SOURCE_LABELS;
   protected readonly segments = SEGMENTS;
   protected readonly interests = INTERESTS;
 
@@ -341,7 +342,7 @@ export class LeadsList {
         ],
         this.shown().map((l) => ({
           ...l,
-          source: labelOf(SOURCES, l.source),
+          source: labelOf(SOURCE_LABELS, l.source),
           segment: labelOf(SEGMENTS, l.segment),
           interest: labelOf(INTERESTS, l.interest),
           status: labelOf(LEAD_STATUSES, l.status),

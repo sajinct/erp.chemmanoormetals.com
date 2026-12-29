@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { INTERESTS, Lead, Profile, SEGMENTS, SOURCES } from '../../core/models';
+import { INTERESTS, Lead, Profile, SEGMENTS, SOURCES, SOURCE_LABELS } from '../../core/models';
 import { Supabase } from '../../core/supabase';
 import { normalizePhone } from '../../shared/messaging';
 import { UI } from '../../shared/ui';
@@ -90,7 +90,9 @@ export class LeadFormDialog {
   private readonly ref = inject(MatDialogRef<LeadFormDialog, boolean>);
   protected readonly data = inject<Lead | null>(MAT_DIALOG_DATA);
 
-  protected readonly sources = SOURCES;
+  protected readonly sources = SOURCE_LABELS.filter(
+    option => option.value === this.data?.source || SOURCES.includes(option),
+  );
   protected readonly segments = SEGMENTS;
   protected readonly interests = INTERESTS;
   protected readonly staff = signal<Profile[]>([]);
@@ -102,7 +104,7 @@ export class LeadFormDialog {
     phone: this.data?.phone ?? '',
     email: this.data?.email ?? '',
     location: this.data?.location ?? '',
-    source: this.data?.source ?? 'social_media',
+    source: this.data?.source ?? 'other',
     referred_by: this.data?.referred_by ?? '',
     segment: this.data?.segment ?? 'residential',
     interest: this.data?.interest ?? 'shutter',

@@ -118,7 +118,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Matches "Social Media", "social_media" or the label, else the fallback. */
+/** Matches "Walk-in", "walk_in" or the label, else the fallback. */
 function pick(list: Option[], raw: string | undefined, fallback: string): string {
   const wanted = keyOf(raw ?? '');
   if (!wanted) return fallback;
@@ -189,7 +189,7 @@ export function checkLeadRows(
         phone,
         email: first(row, 'email', 'emailaddress') || null,
         location: first(row, 'location', 'place', 'address', 'projectlocation') || null,
-        source: pick(SOURCES, row['source'], referred ? 'referral' : 'google_sheet'),
+        source: pick(SOURCES, row['source'], referred ? 'referral' : 'other'),
         referred_by: referred || null,
         segment: pick(SEGMENTS, first(row, 'segment', 'type'), 'residential'),
         interest: pick(INTERESTS, first(row, 'interest', 'product', 'interestedin'), 'shutter'),

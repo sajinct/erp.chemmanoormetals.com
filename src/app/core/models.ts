@@ -19,10 +19,7 @@ export const ROLES = opts({
   accounts: 'Accounts',
 });
 export const SOURCES = opts({
-  social_media: 'Social media',
-  google_sheet: 'Google Sheet',
   referral: 'Referral',
-  website: 'Website',
   walk_in: 'Walk-in',
   sruthi: 'Sruthi',
   sfk: 'Sfk',
@@ -33,6 +30,11 @@ export const SOURCES = opts({
   popup: 'Popup',
   other: 'Others',
 });
+// Keep historical sources readable in existing records and exports.
+export const SOURCE_LABELS = [
+  ...SOURCES,
+  ...opts({ social_media: 'Social media', google_sheet: 'Google Sheet', website: 'Website' }),
+];
 export const SEGMENTS = opts({
   residential: 'Residential',
   commercial: 'Commercial',
