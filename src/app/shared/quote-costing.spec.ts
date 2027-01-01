@@ -11,6 +11,19 @@ function shutter(w = 3, h = 3, qty = 1) {
   );
 }
 describe('cost build-up pricing', () => {
+  it('converts each dimension independently and preserves legacy revision units', () => {
+    const costing = newCosting({
+      unit: 'cm',
+      measurement_items: [
+        { width: 4, width_unit: 'm', height: 8, height_unit: 'ft', qty: 1, sort: 0 },
+        { width: 200, height: 300, qty: 1, sort: 1 },
+      ],
+    } as Measurement);
+    expect(costing.openings[0].width).toBe(4);
+    expect(costing.openings[0].height).toBeCloseTo(2.4384);
+    expect(costing.openings[1]).toMatchObject({ width: 2, height: 3 });
+  });
+
   it('matches every numeric dependency against saved Excel values', () => {
     const actual = workbookCosts({}, fixture.geometry);
     for (const [cell, value] of Object.entries(fixture.expected))

@@ -60,7 +60,7 @@ import { UI } from '../../shared/ui';
               <input matInput type="date" [(ngModel)]="m.measured_on" [disabled]="!editable()" />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Sizes are in</mat-label>
+              <mat-label>Default unit for new openings</mat-label>
               <mat-select [(ngModel)]="m.unit" [disabled]="!editable()">
                 @for (o of units; track o.value) {
                   <mat-option [value]="o.value">{{ o.label }}</mat-option>
@@ -84,7 +84,7 @@ import { UI } from '../../shared/ui';
                   <th>Position</th>
                   <th>Product</th>
                   <th>Width</th>
-                  <th>Height</th>
+                  <th>Opening height</th>
                   <th>Qty</th>
                   <th class="num">Sq ft</th>
                   <th>Operation</th>
@@ -95,7 +95,7 @@ import { UI } from '../../shared/ui';
                 </tr>
               </thead>
               <tbody>
-                @for (i of items(); track $index) {
+                @for (i of items(); track $index; let row = $index) {
                   <tr>
                     <td>{{ $index + 1 }}</td>
                     <td><input [(ngModel)]="i.position" [disabled]="!editable()" placeholder="Front shop" /></td>
@@ -107,8 +107,21 @@ import { UI } from '../../shared/ui';
                         }
                       </select>
                     </td>
-                    <td><input class="narrow" type="number" min="0" step="0.01" [(ngModel)]="i.width" [disabled]="!editable()" /></td>
-                    <td><input class="narrow" type="number" min="0" step="0.01" [(ngModel)]="i.height" [disabled]="!editable()" /></td>
+                    @for (dim of dimensions; track dim.key) {
+                      <td>
+                        <div class="dimension">
+                          <input class="narrow" type="number" min="0" step="0.01"
+                            [attr.aria-label]="dim.label + ' for opening ' + (row + 1)"
+                            [(ngModel)]="i[dim.key]" [disabled]="!editable()" />
+                          <select [attr.aria-label]="dim.label + ' unit for opening ' + (row + 1)"
+                            [(ngModel)]="i[dim.unit]" [disabled]="!editable()">
+                            @for (u of units; track u.value) {
+                              <option [value]="u.value" [title]="u.label">{{ u.value }}</option>
+                            }
+                          </select>
+                        </div>
+                      </td>
+                    }
                     <td><input class="narrow" type="number" min="1" step="1" [(ngModel)]="i.qty" [disabled]="!editable()" /></td>
                     <td class="num">{{ area(i, m.unit) }}</td>
                     <td><input [(ngModel)]="i.operation" list="operations" [disabled]="!editable()" /></td>
@@ -158,6 +171,17 @@ import { UI } from '../../shared/ui';
       </div>
     }
   `,
+  styles: `
+    .dimension {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .dimension select {
+      width: 66px;
+      min-width: 66px;
+    }
+  `,
 })
 export class MeasurementEditor {
   private readonly sb = inject(Supabase);
@@ -171,6 +195,10 @@ export class MeasurementEditor {
   protected readonly canApprove = this.auth.can('admin', 'approver');
   protected readonly statuses = MEASUREMENT_STATUSES;
   protected readonly units = MEASURE_UNITS;
+  protected readonly dimensions = [
+    { key: 'width', unit: 'width_unit', label: 'Width' },
+    { key: 'height', unit: 'height_unit', label: 'Opening height' },
+  ] as const;
   protected readonly operations = OPERATIONS;
 
   protected readonly m = signal<Measurement | null>(null);
@@ -194,7 +222,11 @@ export class MeasurementEditor {
     const m = await this.sb.run<Measurement>(
       this.sb.client.from('measurements').select('*, measurement_items(*)').eq('id', this.id).single(),
     );
-    this.items.set((m.measurement_items ?? []).slice().sort((a, b) => a.sort - b.sort));
+    this.items.set(
+      (m.measurement_items ?? [])
+        .map(i => ({ ...i, width_unit: i.width_unit ?? m.unit, height_unit: i.height_unit ?? m.unit }))
+        .sort((a, b) => a.sort - b.sort),
+    );
     this.m.set(m);
   }
 
@@ -203,7 +235,7 @@ export class MeasurementEditor {
   }
 
   protected area(i: MeasurementItem, unit: string): number {
-    return areaSqft(i.width, i.height, unit) * (Number(i.qty) || 0);
+    return areaSqft(i.width, i.height, i.width_unit ?? unit, i.height_unit ?? unit) * (Number(i.qty) || 0);
   }
 
   protected totalArea(unit: string): string {
@@ -219,6 +251,8 @@ export class MeasurementEditor {
       {
         product_id: last?.product_id ?? null,
         position: '',
+        width_unit: this.m()!.unit,
+        height_unit: this.m()!.unit,
         width: 0,
         height: 0,
         qty: 1,
@@ -238,8 +272,16 @@ export class MeasurementEditor {
   /** Saves the header and openings; optionally moves the revision to a new status afterwards. */
   protected async save(next?: 'submitted' | 'final'): Promise<void> {
     const m = this.m();
-    if (!m) return;
+    if (!m || this.busy() || !this.editable()) return;
     const items = this.items();
+    if (!m.measured_on) {
+      this.sb.error('Choose a measurement date.');
+      return;
+    }
+    if (items.some(i => i.width < 0 || i.height < 0 || !Number.isInteger(i.qty) || i.qty < 1)) {
+      this.sb.error('Sizes cannot be negative. Enter a whole quantity of at least 1.');
+      return;
+    }
     if (next && !items.length) {
       this.sb.error('Add at least one opening first.');
       return;
@@ -252,43 +294,35 @@ export class MeasurementEditor {
       return;
     }
     this.busy.set(true);
-    const db = this.sb.client;
     try {
       await this.sb.run(
-        db
-          .from('measurements')
-          .update({ measured_on: m.measured_on, unit: m.unit, notes: m.notes || null })
-          .eq('id', m.id),
+        this.sb.client.rpc('save_measurement', {
+          p_id: m.id,
+          p_date: m.measured_on,
+          p_unit: m.unit,
+          p_notes: m.notes || null,
+          p_status: next ?? null,
+          p_items: items.map((i, sort) => ({
+            product_id: i.product_id,
+            position: i.position || null,
+            width: i.width ?? 0,
+            width_unit: i.width_unit ?? m.unit,
+            height: i.height ?? 0,
+            height_unit: i.height_unit ?? m.unit,
+            qty: i.qty,
+            operation: i.operation || null,
+            material: i.material || null,
+            finish: i.finish || null,
+            remarks: i.remarks || null,
+            sort,
+          })),
+        }),
       );
-      await this.sb.run(db.from('measurement_items').delete().eq('measurement_id', m.id));
-      if (items.length) {
-        await this.sb.run(
-          db.from('measurement_items').insert(
-            items.map((i, sort) => ({
-              measurement_id: m.id,
-              product_id: i.product_id,
-              position: i.position || null,
-              width: Number(i.width) || 0,
-              height: Number(i.height) || 0,
-              qty: Math.max(1, Math.round(Number(i.qty) || 1)),
-              operation: i.operation || null,
-              material: i.material || null,
-              finish: i.finish || null,
-              remarks: i.remarks || null,
-              sort,
-            })),
-          ),
-        );
-      }
-      if (next) {
-        await this.sb.run(db.from('measurements').update({ status: next }).eq('id', m.id));
-      }
       this.sb.info(next === 'final' ? 'Approved as final' : next ? 'Submitted for approval' : 'Saved');
       if (next === 'final') await this.router.navigate(['/projects', this.projectId]);
       else await this.load();
     } catch {
-      // The message is already on screen; reload so the page matches what was saved.
-      await this.load();
+      // Supabase displays the error. Keep the entered sizes available for retry.
     } finally {
       this.busy.set(false);
     }

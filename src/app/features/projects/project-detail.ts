@@ -5,7 +5,6 @@ import { Auth } from '../../core/auth';
 import {
   Balance,
   MEASUREMENT_STATUSES,
-  MEASURE_UNITS,
   Measurement,
   PAYMENT_KINDS,
   PAYMENT_MODES,
@@ -351,7 +350,6 @@ export class ProjectDetail {
     const m = this.finalM();
     const s = this.settings();
     if (!p || !m || !s || !p.customers) return '';
-    const unit = labelOf(MEASURE_UNITS, m.unit).toLowerCase();
     const items = (m.measurement_items ?? [])
       .slice()
       .sort((a, b) => a.sort - b.sort)
@@ -359,7 +357,7 @@ export class ProjectDetail {
         const product = this.products().find((x) => x.id === i.product_id)?.name;
         const parts = [
           [i.position, product].filter(Boolean).join(' - '),
-          `${i.width} x ${i.height} ${unit} (W x H)`,
+          `${i.width} ${i.width_unit ?? m.unit} x ${i.height} ${i.height_unit ?? m.unit} (W x H)`,
           `Qty ${i.qty}`,
           i.operation,
           i.finish,

@@ -7,6 +7,8 @@ describe('quote-calc', () => {
   });
 
   it('computes area in square feet from any unit', () => {
+    expect(areaSqft(4, 8, 'm', 'ft')).toBe(104.99);
+    expect(billingQty({ width: 4, width_unit: 'm', height: 8, height_unit: 'ft', qty: 1 }, 'cm', 'sqft')).toBe(104.99);
     expect(areaSqft(10, 8, 'ft')).toBe(80);
     expect(areaSqft(120, 96, 'in')).toBe(80);
     expect(areaSqft(304.8, 243.84, 'cm')).toBe(80);

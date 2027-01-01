@@ -186,6 +186,8 @@ export interface Measurement {
 }
 
 export interface MeasurementItem {
+  width_unit?: string | null;
+  height_unit?: string | null;
   id?: string;
   measurement_id?: string;
   product_id: string | null;

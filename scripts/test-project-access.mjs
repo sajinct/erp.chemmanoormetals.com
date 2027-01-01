@@ -21,6 +21,7 @@ try {
     '20261116000001_schema.sql',
     '20261116000002_rules.sql',
     '20261210000001_draft_project_deletion.sql',
+    '20270101000001_measurement_units.sql',
   ]) {
     await db.exec(
       await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'),
@@ -68,6 +69,32 @@ try {
       1,
     );
   };
+
+  await db.exec('begin');
+  const site = await project();
+  const revision = await measurement(site);
+  await db.exec(`
+    grant select, insert, update, delete on measurements, measurement_items to authenticated;
+    set local role authenticated;
+  `);
+  const save = (heightUnit) => db.query(
+    "select save_measurement($1,current_date,'m',null,$2::jsonb,'submitted')",
+    [revision, JSON.stringify([{ width: 4, width_unit: 'm', height: 8, height_unit: heightUnit, qty: 1, sort: 0 }])],
+  );
+  await save('ft');
+  await db.exec('reset role; savepoint before_invalid_save');
+  await assert.rejects(save('invalid'), /height_unit_check/);
+  await db.exec('rollback to before_invalid_save');
+  const copy = (await db.query('select new_revision($1,$2) as id', [site, revision])).rows[0].id;
+  for (const id of [revision, copy]) {
+    const result = await db.query(
+      'select width_unit, height_unit, width::float, height::float from measurement_items where measurement_id=$1',
+      [id],
+    );
+    assert.deepEqual(result.rows, [{ width_unit: 'm', height_unit: 'ft', width: 4, height: 8 }]);
+  }
+
+  await db.exec('rollback');
 
   const draft = await project();
   const m = await measurement(draft);

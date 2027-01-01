@@ -28,9 +28,9 @@ export interface CostResult {
 }
 
 export function newCosting(measurement?: Measurement, perforated = false): QuoteCosting {
-  const metres = (value: number) =>
+  const metres = (value: number, unit?: string | null) =>
     Number(value) *
-    ({ m: 1, cm: 0.01, mm: 0.001, ft: 0.3048, in: 0.0254 }[measurement?.unit || 'ft'] ?? NaN);
+    ({ m: 1, cm: 0.01, mm: 0.001, ft: 0.3048, in: 0.0254 }[unit ?? measurement?.unit ?? 'ft'] ?? NaN);
   return {
     version: 1,
     model: perforated ? 'perforated' : 'manual',
@@ -39,8 +39,8 @@ export function newCosting(measurement?: Measurement, perforated = false): Quote
       .sort((a, b) => a.sort - b.sort)
       .map((i) => ({
         position: i.position || 'Opening',
-        width: metres(i.width),
-        height: metres(i.height),
+        width: metres(i.width, i.width_unit),
+        height: metres(i.height, i.height_unit),
         qty: Number(i.qty),
       })),
     inputs: Object.fromEntries(PERFORATED_INPUTS.map((p) => [p.key, p.value])),

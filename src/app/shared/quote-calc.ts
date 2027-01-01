@@ -7,8 +7,8 @@ export function toFeet(value: number, unit: string): number {
   return (Number(value) || 0) / (PER_FOOT[unit] ?? 1);
 }
 
-export function areaSqft(width: number, height: number, unit: string): number {
-  return round2(toFeet(width, unit) * toFeet(height, unit));
+export function areaSqft(width: number, height: number, unit: string, heightUnit = unit): number {
+  return round2(toFeet(width, unit) * toFeet(height, heightUnit));
 }
 
 /**
@@ -16,15 +16,15 @@ export function areaSqft(width: number, height: number, unit: string): number {
  * width for products priced per running foot, otherwise the piece count.
  */
 export function billingQty(
-  item: { width: number; height: number; qty: number },
+  item: { width: number; height: number; qty: number; width_unit?: string | null; height_unit?: string | null },
   measureUnit: string,
   productUnit: string,
 ): number {
   const count = Number(item.qty) || 0;
   if (productUnit === 'sqft') {
-    return round2(toFeet(item.width, measureUnit) * toFeet(item.height, measureUnit) * count);
+    return round2(toFeet(item.width, item.width_unit ?? measureUnit) * toFeet(item.height, item.height_unit ?? measureUnit) * count);
   }
-  if (productUnit === 'rft') return round2(toFeet(item.width, measureUnit) * count);
+  if (productUnit === 'rft') return round2(toFeet(item.width, item.width_unit ?? measureUnit) * count);
   return count;
 }
 
