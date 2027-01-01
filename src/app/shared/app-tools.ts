@@ -42,7 +42,17 @@ import { ROLES, labelOf } from '../core/models';
           <span>{{ auth.profile()?.email }}</span>
         </div>
       }
-      <div class="menu-heading">Appearance</div>
+      <div class="menu-heading">Support</div>
+      <a
+        mat-menu-item
+        href="https://sajinct.com/downloads/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Download RustDesk for Windows for screen sharing (opens in a new tab)"
+      >
+        <mat-icon>screen_share</mat-icon><span>Download RustDesk</span>
+      </a>
+      <div class="menu-heading menu-section">Appearance</div>
       <button
         mat-menu-item
         role="menuitemradio"
