@@ -67,7 +67,21 @@ import { DeleteLeadDialog } from './delete-lead-dialog';
                 (l.next_follow_up | date: 'd MMM y') || '—'
               }}
             </div>
-            <div class="wide"><span class="sub">Notes</span><br />{{ l.notes || '—' }}</div>
+            <div class="wide">
+              <span class="sub">Notes</span>
+              @if (sheetFields(); as fields) {
+                <dl class="sheet-fields">
+                  @for (field of fields; track $index) {
+                    <div>
+                      <dt>{{ field.label }}</dt>
+                      <dd class="note-text">{{ field.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              } @else {
+                <div class="note-text">{{ l.notes || '—' }}</div>
+              }
+            </div>
           </div>
         </div>
 
@@ -131,7 +145,7 @@ import { DeleteLeadDialog } from './delete-lead-dialog';
                 {{ a.created_at | date: 'd MMM y, h:mm a' }} ·
                 {{ a.profiles?.full_name || 'System' }} · {{ a.type }}
               </span>
-              <div>{{ a.text }}</div>
+              <div class="note-text">{{ a.text }}</div>
             </div>
           } @empty {
             <div class="empty">Nothing logged yet.</div>
@@ -141,6 +155,25 @@ import { DeleteLeadDialog } from './delete-lead-dialog';
     }
   `,
   styles: `
+    .note-text {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .sheet-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+      gap: 12px 20px;
+      border-top: 1px solid var(--brand-line);
+      margin: 6px 0 0;
+      padding-top: 12px;
+    }
+    .sheet-fields dt {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .sheet-fields dd {
+      margin: 2px 0 0;
+    }
     .facts > div {
       margin-bottom: 12px;
     }
@@ -174,6 +207,20 @@ export class LeadDetail {
   protected readonly interests = INTERESTS;
 
   protected readonly lead = signal<Lead | null>(null);
+  protected readonly sheetFields = computed(() => {
+    const lead = this.lead();
+    if (!lead?.notes || !['popup', 'google_sheet'].includes(lead.source)) return null;
+    // Older imports use single line breaks. Only split at known field boundaries.
+    const parts = lead.notes.split(
+      /^(Shutters|Width and height|Installation timeline|Business|WhatsApp|Sheet status|Platform|Campaign|Ad|Form|Meta lead ID): /m,
+    );
+    if (parts[0] || parts.length < 5) return null;
+    const fields = [];
+    for (let i = 1; i < parts.length; i += 2) {
+      fields.push({ label: parts[i], value: parts[i + 1].trim() });
+    }
+    return fields;
+  });
   protected readonly activities = signal<LeadActivity[]>([]);
   protected readonly projects = signal<Project[]>([]);
   protected readonly busy = signal(false);

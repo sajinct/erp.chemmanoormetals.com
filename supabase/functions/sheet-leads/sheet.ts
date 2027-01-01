@@ -89,16 +89,24 @@ export function parseSheet(csv: string) {
       reject('Check building category'); continue;
     }
     const created_at=new Date(date).toISOString();
-    const details = [
+    const enquiry = [
       ['Shutters',quantity],['Width and height',dimensions],
       ['Installation timeline',business?r[13]:''],['Business',business?r[14]:''],
-      ['WhatsApp',business?r[17]:''],['Sheet status',status],
+      ['WhatsApp',business?r[17]:''],
+    ];
+    const tracking = [
+      ['Sheet status',status],
       ['Platform',full?r[business?11:12]:''],['Campaign',full?r[business?7:8]:''],
       ['Ad',full?r[3]:''],['Form',full?r[business?9:10]:''],['Meta lead ID',full?r[0]:''],
-    ].filter(([,value])=>value && !/enough permission/i.test(value));
+    ];
+    const notes = [enquiry, tracking].map(fields => fields
+      .filter(([,value]) => value && !/enough permission/i.test(value))
+      .map(([label,value]) => label + ': ' + value)
+      .join('\n')
+    ).filter(Boolean).join('\n\n');
     leads.push({name, phone, location:location||null, segment, created_at,
       key:full?r[0].toLowerCase():`legacy:${created_at}:${phone}`,
-      notes:details.map(([k,v])=>k+': '+v).join('\n')});
+      notes});
   }
   if(!leads.length && issues.length) throw new Error('No readable lead rows. Check the sheet layout.');
   // Full rescans also pick up late rows and corrections to previously invalid rows.

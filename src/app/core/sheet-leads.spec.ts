@@ -24,7 +24,7 @@ describe('Google Sheet lead mapping',()=>{
     expect(result.issues).toEqual([]);
     expect(result.leads).toHaveLength(2);
     expect(result.leads[0]).toMatchObject({key:'l:12345678901234567',phone:'919000000000',segment:'residential',location:'Kozhikode',created_at:'2026-08-18T14:31:34.000Z'});
-    expect(result.leads[0].notes).toContain('Width and height: 8 ft, 9 ft');
+    expect(result.leads[0].notes).toContain('Shutters: 4\nWidth and height: 8 ft, 9 ft\n\nSheet status: CREATED');
     expect(result.leads[0].notes).toContain('Campaign: Campaign');
     expect(result.leads[1]).toMatchObject({phone:'919000000000',segment:'commercial',location:'Kochi'});
     expect(result.leads[1].notes).toContain('Shutters: 3+');
