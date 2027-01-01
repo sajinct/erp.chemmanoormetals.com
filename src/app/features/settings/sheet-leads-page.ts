@@ -9,7 +9,6 @@ import { UI } from '../../shared/ui';
   imports: [UI],
   template: `
     <div class="page">
-      <a class="back-link" routerLink="/settings"><mat-icon>arrow_back</mat-icon>Settings</a>
       <div class="page-head">
         <div class="page-title">
           <h1>Google Sheet leads sync</h1>

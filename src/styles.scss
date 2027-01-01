@@ -638,19 +638,6 @@ textarea:focus-visible {
   color: var(--text-muted);
   font-size: 12px;
 }
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 18px;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.back-link mat-icon {
-  width: 15px;
-  height: 15px;
-  font-size: 15px;
-}
 .eyebrow {
   color: var(--text-muted);
   font-size: 10px;

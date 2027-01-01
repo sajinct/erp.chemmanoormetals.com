@@ -34,7 +34,6 @@ import { DeleteProjectDialog } from './delete-project-dialog';
   template: `
     @if (project(); as p) {
       <div class="page">
-        <a class="back-link" routerLink="/projects"><mat-icon>arrow_back</mat-icon>All projects</a>
         <div class="page-head">
           <h1>
             {{ p.ref_no }} <span class="sub">{{ p.customers?.name }}</span>

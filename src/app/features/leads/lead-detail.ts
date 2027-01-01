@@ -24,7 +24,6 @@ import { DeleteLeadDialog } from './delete-lead-dialog';
   template: `
     @if (lead(); as l) {
       <div class="page">
-        <a class="back-link" routerLink="/leads"><mat-icon>arrow_back</mat-icon>All leads</a>
         <div class="page-head">
           <h1>
             {{ l.name }} <span class="sub">{{ l.ref_no }}</span>

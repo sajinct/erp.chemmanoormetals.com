@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -5,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth';
 import { Supabase } from './core/supabase';
 import { ChangePasswordDialog } from './features/auth/change-password-dialog';
@@ -73,6 +74,11 @@ import { APP_VERSION } from './core/version';
           @if (narrow()) {
             <button mat-icon-button (click)="nav.toggle()" aria-label="Menu">
               <mat-icon>menu</mat-icon>
+            </button>
+          }
+          @if (parentUrl()) {
+            <button mat-button class="back" (click)="goBack()">
+              <mat-icon>arrow_back</mat-icon>Back
             </button>
           }
           <div class="breadcrumb">
@@ -234,6 +240,16 @@ import { APP_VERSION } from './core/version';
     .foot > span {
       font-size: 10px;
     }
+    .back {
+      flex-shrink: 0;
+      min-width: 0;
+      padding: 0 10px;
+    }
+    @media (max-width: 560px) {
+      .bar:has(.back) .breadcrumb {
+        display: none;
+      }
+    }
     .breadcrumb {
       display: flex;
       align-items: center;
@@ -330,6 +346,9 @@ export class Shell {
   private readonly dialog = inject(MatDialog);
   private readonly sb = inject(Supabase);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly location = inject(Location);
+  private canGoBack = false;
+  protected readonly parentUrl = signal('');
   protected readonly version = APP_VERSION;
   protected search = '';
   protected readonly section = signal('Dashboard');
@@ -351,13 +370,38 @@ export class Shell {
     this.media.addEventListener('change', updateMedia);
     this.destroyRef.onDestroy(() => this.media.removeEventListener('change', updateMedia));
     const updateSection = () => {
-      const path = '/' + this.router.url.split('?')[0].split('/')[1];
+      const segments = this.router.url.split(/[?#]/)[0].split('/').filter(Boolean);
+      const path = '/' + (segments[0] ?? '');
+      const parent = segments.length > 2 ? segments.slice(0, 2) : segments.slice(0, -1);
+      this.parentUrl.set(segments.length ? '/' + parent.join('/') : '');
       this.section.set(this.items.find((item) => item.path === path)?.label || 'Dashboard');
     };
     updateSection();
+    const entries = new Set<number>();
+    let restoredId: number | undefined;
+    let hasWorkspacePage = false;
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
-      if (event instanceof NavigationEnd) updateSection();
+      if (event instanceof NavigationStart) restoredId = event.restoredState?.navigationId;
+      if (!(event instanceof NavigationEnd)) return;
+      // Only step back through entries created inside this signed-in workspace.
+      const nav = this.router.currentNavigation();
+      if (restoredId != null) {
+        this.canGoBack = entries.has(restoredId);
+      } else if (!nav?.extras.replaceUrl && !nav?.extras.skipLocationChange) {
+        this.canGoBack = hasWorkspacePage;
+      }
+      hasWorkspacePage = true;
+      if (this.canGoBack) entries.add(event.id);
+      updateSection();
     });
+  }
+
+  protected goBack(): void {
+    if (this.canGoBack) {
+      this.location.back();
+    } else {
+      void this.router.navigateByUrl(this.parentUrl(), { replaceUrl: true });
+    }
   }
 
   protected findLead(): void {

@@ -14,9 +14,6 @@ import { DeleteCustomerDialog } from './delete-customer-dialog';
   template: `
     @if (customer(); as c) {
       <div class="page">
-        <a class="back-link" routerLink="/customers"
-          ><mat-icon>arrow_back</mat-icon>All customers</a
-        >
         <div class="page-head">
           <h1>{{ c.name }}</h1>
           @if (canDelete()) {
