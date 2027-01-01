@@ -153,10 +153,11 @@ test users and records.
 
 ## Deploy
 
-The app version is kept in `package.json` and shown in the workspace,
-sign-in page and app menu. Use `npm version patch --no-git-tag-version` (or `minor` / `major`)
-for a release, then commit and push the updated package files with the changes.
-`npm run build` stamps the generated service-worker manifest with the same version and CI commit.
+The GitHub Pages workflow uses the major and minor numbers from `package.json`
+and its run number as the patch version. For example, run 31 of version 1.4.0
+displays `v1.4.31` in the workspace, sign-in page and App settings. The service worker
+uses the same version for update notices. Local builds use the base version
+from `package.json`.
 
 Users can choose Device theme, Light or Dark from the appearance button. Their choice is saved
 on that device. The install menu offers the browser's native PWA prompt when supported, with
