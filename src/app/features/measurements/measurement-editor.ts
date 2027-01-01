@@ -54,109 +54,86 @@ import { UI } from '../../shared/ui';
         }
 
         <div class="card">
-          <div class="form-grid">
-            <mat-form-field>
+          <div class="site-fields">
+            <mat-form-field subscriptSizing="dynamic">
               <mat-label>Measured on</mat-label>
               <input matInput type="date" [(ngModel)]="m.measured_on" [disabled]="!editable()" />
             </mat-form-field>
-            <mat-form-field>
-              <mat-label>Default unit for new openings</mat-label>
-              <mat-select [(ngModel)]="m.unit" [disabled]="!editable()">
-                @for (o of units; track o.value) {
-                  <mat-option [value]="o.value">{{ o.label }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field class="wide">
+            <mat-form-field subscriptSizing="dynamic">
               <mat-label>Site notes</mat-label>
-              <textarea matInput rows="2" [(ngModel)]="m.notes" [disabled]="!editable()"></textarea>
+              <textarea matInput rows="1" [(ngModel)]="m.notes" [disabled]="!editable()"></textarea>
             </mat-form-field>
           </div>
         </div>
 
-        <div class="card">
-          <h2>Openings</h2>
-          <div class="table-wrap">
-            <table class="tbl">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Position</th>
-                  <th>Product</th>
-                  <th>Width</th>
-                  <th>Opening height</th>
-                  <th>Qty</th>
-                  <th class="num">Sq ft</th>
-                  <th>Operation</th>
-                  <th>Material</th>
-                  <th>Finish / colour</th>
-                  <th>Remarks</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (i of items(); track $index; let row = $index) {
-                  <tr>
-                    <td>{{ $index + 1 }}</td>
-                    <td><input [(ngModel)]="i.position" [disabled]="!editable()" placeholder="Front shop" /></td>
-                    <td>
-                      <select [(ngModel)]="i.product_id" [disabled]="!editable()">
-                        <option [ngValue]="null">—</option>
-                        @for (p of products(); track p.id) {
-                          <option [ngValue]="p.id">{{ p.name }}</option>
+        <div class="card openings">
+          <div class="section-head">
+            <h2>Openings</h2>
+            <span>Total area <strong>{{ totalArea(m.unit) }} sq ft</strong></span>
+          </div>
+          @for (i of items(); track i; let row = $index) {
+            <section class="opening" [attr.aria-labelledby]="'opening-' + row">
+              <div class="section-head">
+                <h3 [id]="'opening-' + row">Opening {{ row + 1 }}</h3>
+                <span class="area">{{ area(i, m.unit).toFixed(2) }} sq ft</span>
+                @if (editable()) {
+                  <button mat-icon-button (click)="removeItem(row)" [attr.aria-label]="'Remove opening ' + (row + 1)">
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                }
+              </div>
+              <div class="fields">
+                <label>Position
+                  <input [(ngModel)]="i.position" [disabled]="!editable()" placeholder="Front shop" />
+                </label>
+                <label>Product
+                  <select [(ngModel)]="i.product_id" [disabled]="!editable()">
+                    <option [ngValue]="null">Select product</option>
+                    @for (p of products(); track p.id) {
+                      <option [ngValue]="p.id">{{ p.name }}</option>
+                    }
+                  </select>
+                </label>
+                @for (dim of dimensions; track dim.key) {
+                  <div>
+                    <label [for]="dim.key + row">{{ dim.label }}</label>
+                    <div class="dimension">
+                      <input type="number" min="0" step="0.01" inputmode="decimal"
+                        [id]="dim.key + row" placeholder="0.00"
+                        [ngModel]="i[dim.key] || null" (ngModelChange)="i[dim.key] = $event"
+                        [disabled]="!editable()" />
+                      <select [attr.aria-label]="dim.label + ' unit for opening ' + (row + 1)"
+                        [(ngModel)]="i[dim.unit]" [disabled]="!editable()">
+                        @for (u of units; track u.value) {
+                          <option [value]="u.value" [title]="u.label">{{ u.value }}</option>
                         }
                       </select>
-                    </td>
-                    @for (dim of dimensions; track dim.key) {
-                      <td>
-                        <div class="dimension">
-                          <input class="narrow" type="number" min="0" step="0.01"
-                            [attr.aria-label]="dim.label + ' for opening ' + (row + 1)"
-                            [(ngModel)]="i[dim.key]" [disabled]="!editable()" />
-                          <select [attr.aria-label]="dim.label + ' unit for opening ' + (row + 1)"
-                            [(ngModel)]="i[dim.unit]" [disabled]="!editable()">
-                            @for (u of units; track u.value) {
-                              <option [value]="u.value" [title]="u.label">{{ u.value }}</option>
-                            }
-                          </select>
-                        </div>
-                      </td>
-                    }
-                    <td><input class="narrow" type="number" min="1" step="1" [(ngModel)]="i.qty" [disabled]="!editable()" /></td>
-                    <td class="num">{{ area(i, m.unit) }}</td>
-                    <td><input [(ngModel)]="i.operation" list="operations" [disabled]="!editable()" /></td>
-                    <td><input [(ngModel)]="i.material" [disabled]="!editable()" /></td>
-                    <td><input [(ngModel)]="i.finish" [disabled]="!editable()" /></td>
-                    <td><input [(ngModel)]="i.remarks" [disabled]="!editable()" /></td>
-                    <td>
-                      @if (editable()) {
-                        <button mat-icon-button (click)="removeItem($index)" aria-label="Remove opening">
-                          <mat-icon>delete</mat-icon>
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="12" class="empty">No openings yet.</td>
-                  </tr>
+                    </div>
+                  </div>
                 }
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td colspan="6">
-                    @if (editable()) {
-                      <button mat-stroked-button (click)="addItem()"><mat-icon>add</mat-icon> Add opening</button>
-                    }
-                  </td>
-                  <td class="num">
-                    <strong>{{ totalArea(m.unit) }}</strong>
-                  </td>
-                  <td colspan="5"></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+                <label>Quantity
+                  <input type="number" min="1" step="1" inputmode="numeric" [(ngModel)]="i.qty" [disabled]="!editable()" />
+                </label>
+                <label>Operation
+                  <input [(ngModel)]="i.operation" list="operations" [disabled]="!editable()" />
+                </label>
+                <label>Material
+                  <input [(ngModel)]="i.material" [disabled]="!editable()" />
+                </label>
+                <label>Finish / colour
+                  <input [(ngModel)]="i.finish" [disabled]="!editable()" />
+                </label>
+                <label class="remarks">Remarks
+                  <textarea rows="1" [(ngModel)]="i.remarks" [disabled]="!editable()"></textarea>
+                </label>
+              </div>
+            </section>
+          }
+          @if (editable()) {
+            <button mat-stroked-button (click)="addItem()"><mat-icon>add</mat-icon> Add opening</button>
+          } @else if (!items().length) {
+            <p>No openings recorded.</p>
+          }
           <datalist id="operations">
             @for (o of operations; track o) {
               <option [value]="o"></option>
@@ -172,14 +149,111 @@ import { UI } from '../../shared/ui';
     }
   `,
   styles: `
-    .dimension {
+    .site-fields {
+      display: grid;
+      grid-template-columns: minmax(185px, 22%) 1fr;
+      gap: 16px;
+    }
+    .openings {
+      container-type: inline-size;
+    }
+    .section-head {
       display: flex;
-      gap: 4px;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+    }
+    .section-head h2, .section-head h3 {
+      margin: 0 auto 0 0;
+    }
+    .section-head h3 {
+      font-size: 15px;
+    }
+    .section-head span {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .section-head strong, .section-head .area {
+      color: var(--brand-ink);
+      font-weight: 600;
+      margin-left: 4px;
+    }
+    .opening {
+      margin: 16px 0;
+      border: 1px solid var(--brand-line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .opening .section-head {
+      background: var(--surface-subtle);
+      padding: 0 12px 0 18px;
+      min-height: 48px;
+      border-bottom: 1px solid var(--brand-line);
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr 1fr 1fr 100px;
+      gap: 14px 18px;
+      padding: 16px 18px 20px;
+    }
+    .fields label {
+      display: block;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .fields input, .fields select, .fields textarea {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin-top: 5px;
+      padding: 8px 10px;
+      font-weight: 400;
+      line-height: 1.5;
+      font-family: inherit;
+      font-size: 16px;
+      color: var(--brand-ink);
+      background: var(--surface);
+      border: 1px solid var(--control-line);
+      border-radius: 8px;
+    }
+    .fields textarea {
+      resize: vertical;
+      min-height: 44px;
+    }
+    .fields :is(input, select, textarea):focus {
+      outline: 2px solid var(--brand-orange);
+      outline-offset: 1px;
+    }
+    .remarks {
+      grid-column: span 2;
+    }
+    .dimension {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 64px;
+    }
+    .dimension input {
+      border-radius: 8px 0 0 8px;
     }
     .dimension select {
-      width: 66px;
-      min-width: 66px;
+      border-left: 0;
+      border-radius: 0 8px 8px 0;
+      background: var(--surface-subtle);
+    }
+    @container (max-width: 940px) {
+      .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .remarks { grid-column: 1 / -1; }
+    }
+    @container (max-width: 400px) {
+      .fields { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+      .opening .section-head { padding: 0 4px 0 12px; gap: 4px; }
+    }
+    @media (max-width: 760px) {
+      .site-fields { grid-template-columns: minmax(0, 1fr); }
     }
   `,
 })
@@ -251,8 +325,8 @@ export class MeasurementEditor {
       {
         product_id: last?.product_id ?? null,
         position: '',
-        width_unit: this.m()!.unit,
-        height_unit: this.m()!.unit,
+        width_unit: last?.width_unit ?? this.m()!.unit,
+        height_unit: last?.height_unit ?? this.m()!.unit,
         width: 0,
         height: 0,
         qty: 1,
