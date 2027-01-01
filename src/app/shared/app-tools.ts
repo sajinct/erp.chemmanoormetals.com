@@ -21,8 +21,7 @@ import { ROLES, labelOf } from '../core/models';
       @if (account()) {
         <span class="avatar" aria-hidden="true">{{ initials() }}</span>
         <span class="who">
-          <strong>{{ auth.profile()?.full_name }}</strong>
-          <span>{{ roleLabel() }}</span>
+          <strong>{{ auth.profile()?.full_name }} · {{ roleLabel() }}</strong>
         </span>
       } @else {
         <mat-icon>more_horiz</mat-icon>
@@ -37,22 +36,39 @@ import { ROLES, labelOf } from '../core/models';
     <mat-menu #appMenu="matMenu" xPosition="before">
       @if (account()) {
         <div class="menu-identity">
-          <strong>{{ auth.profile()?.full_name }}</strong>
-          <span>{{ roleLabel() }}</span>
+          <strong>{{ auth.profile()?.full_name }} · {{ roleLabel() }}</strong>
           <span>{{ auth.profile()?.email }}</span>
         </div>
       }
-      <div class="menu-heading">Support</div>
       <a
         mat-menu-item
         href="https://sajinct.com/downloads/"
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Download RustDesk for Windows for screen sharing (opens in a new tab)"
+        aria-label="Download RustDesk for Windows screen sharing (opens in a new tab)"
       >
         <mat-icon>screen_share</mat-icon><span>Download RustDesk</span>
       </a>
-      <div class="menu-heading menu-section">Appearance</div>
+      <button mat-menu-item [matMenuTriggerFor]="appearanceMenu">
+        <mat-icon>palette</mat-icon><span>Appearance</span>
+      </button>
+      <button mat-menu-item [matMenuTriggerFor]="appSettings">
+        <mat-icon>settings</mat-icon><span>App settings</span>
+        @if (pwa.readyVersion() || pwa.unrecoverable()) {
+          <span class="update-dot" aria-label="Update available" role="img"></span>
+        }
+      </button>
+      @if (account()) {
+        <div class="menu-section"></div>
+        <button mat-menu-item (click)="passwordChange.emit()">
+          <mat-icon>key</mat-icon><span>Change password</span>
+        </button>
+        <button mat-menu-item (click)="signOut.emit()">
+          <mat-icon>logout</mat-icon><span>Sign out</span>
+        </button>
+      }
+    </mat-menu>
+    <mat-menu #appearanceMenu="matMenu">
       <button
         mat-menu-item
         role="menuitemradio"
@@ -77,7 +93,9 @@ import { ROLES, labelOf } from '../core/models';
       >
         <mat-icon>dark_mode</mat-icon><span>Dark theme</span>
       </button>
-      <div class="app-menu-title menu-section">
+    </mat-menu>
+    <mat-menu #appSettings="matMenu">
+      <div class="app-menu-title">
         Chemmanoor ERP <span>v{{ pwa.version }}</span>
       </div>
       <button
@@ -98,15 +116,6 @@ import { ROLES, labelOf } from '../core/models';
         <mat-icon>refresh</mat-icon
         ><span>{{ pwa.checking() ? 'Checking for updates…' : 'Check for updates' }}</span>
       </button>
-      @if (account()) {
-        <div class="menu-heading menu-section">Account</div>
-        <button mat-menu-item (click)="passwordChange.emit()">
-          <mat-icon>key</mat-icon><span>Change password</span>
-        </button>
-        <button mat-menu-item (click)="signOut.emit()">
-          <mat-icon>logout</mat-icon><span>Sign out</span>
-        </button>
-      }
     </mat-menu>
   `,
   styles: `
@@ -186,8 +195,8 @@ import { ROLES, labelOf } from '../core/models';
     .menu-identity {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 12px 16px;
+      gap: 2px;
+      padding: 6px 16px 10px;
       border-bottom: 1px solid var(--brand-line);
       overflow-wrap: anywhere;
     }
@@ -195,21 +204,27 @@ import { ROLES, labelOf } from '../core/models';
       font-size: 14px;
       color: var(--brand-ink);
     }
-    .menu-identity span,
-    .menu-heading {
+    .menu-identity span {
       font-size: 12px;
       color: var(--text-muted);
     }
-    .menu-heading {
-      padding: 12px 16px 6px;
-      font-weight: 600;
+    [mat-menu-item] {
+      min-height: 40px;
+    }
+    [mat-menu-item] mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      margin-right: 12px;
     }
     .menu-section {
-      margin-top: 8px;
+      margin: 4px 0;
       border-top: 1px solid var(--brand-line);
     }
-    .app-menu-title.menu-section {
-      border-bottom: 0;
+    @media (pointer: coarse) {
+      [mat-menu-item] {
+        min-height: 48px;
+      }
     }
     @media (max-width: 600px) {
       .who {
